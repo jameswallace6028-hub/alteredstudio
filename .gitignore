@@ -1,0 +1,36 @@
+# Local model runtimes and environments
+.runtime/
+.venv/
+.captions-venv/
+venv/
+__pycache__/
+*.py[cod]
+.cache/
+models/
+weights/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.gguf
+*.onnx
+
+# Generated media and working project records
+studio-data/
+outputs/
+renders/
+update-backup.*/
+.update-stage.*/
+.existing-install
+*.mp4
+*.mov
+*.wav
+*.mp3
+
+# Sensitive or machine-specific settings
+.env
+.env.*
+*.key
+*.pem
+*.log
+.DS_Store
