@@ -1,0 +1,438 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Director · Altered Studio</title>
+<style>
+:root{color-scheme:dark;--ink:#eef1f7;--muted:#aab4c5;--panel:#1b202b;--line:#343d4b;--accent:#b6f08c;--base:#11151e}
+*{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--ink);font:15px/1.5 system-ui,sans-serif}header{position:sticky;top:0;z-index:2;background:#11151ef5;border-bottom:1px solid var(--line);padding:14px clamp(14px,4vw,64px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.025em;margin-right:auto}h1 span{color:var(--accent)}h2{font-size:22px}h3{font-size:15px}a{color:var(--accent)}button,input,textarea,select{font:inherit}button,select,input,textarea{border:1px solid var(--line);border-radius:8px;background:#121722;color:var(--ink);padding:8px 11px}button{background:#252d3c;cursor:pointer}button.primary{background:var(--accent);color:#14230f;border-color:var(--accent);font-weight:700}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}main{max-width:1480px;margin:auto;padding:22px clamp(14px,4vw,64px)}.layout{display:grid;grid-template-columns:minmax(190px,240px) minmax(340px,1fr) minmax(240px,340px);gap:16px;align-items:start}.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px}.stack{display:grid;gap:13px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{min-width:0}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.muted,small,summary{color:var(--muted)}.status{min-height:26px;margin:0 0 12px;color:var(--accent)}.status.error{color:#ffaea3}label{display:grid;gap:4px;color:var(--muted);font-size:13px}input,textarea,select{width:100%}header select{width:auto;max-width:240px}textarea{resize:vertical;min-height:72px}video,img{width:100%;object-fit:contain;display:block;border-radius:9px;max-height:57vh;background:#0d1016}audio{width:100%;height:38px}ol{margin:0;padding:0;list-style:none;display:grid;gap:7px}.shot{width:100%;text-align:left;display:grid;gap:1px}.shot[aria-current=true]{border-color:var(--accent);background:#273b2e}.shot small{display:block}.card{padding-top:13px;border-top:1px solid var(--line)}summary{cursor:pointer}.placeholder{display:grid;place-items:center;aspect-ratio:9/14;background:#11151e;border-radius:8px;color:var(--muted);text-align:center;padding:16px}.exports a{margin-right:12px}.pill{font-size:12px;color:var(--accent)}[hidden]{display:none!important}dialog{width:min(550px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:#000a}@media(max-width:960px){.layout{grid-template-columns:190px 1fr}.preview{grid-column:2}}@media(max-width:620px){.layout{display:flex;flex-direction:column}.layout>*{width:100%}header{position:static}ol{grid-template-columns:repeat(2,1fr)}}
+</style>
+<header><h1>Altered Studio <span>Director</span></h1><select id="projects" aria-label="Project"></select><button id="new">New project</button><button id="sample">Open sample</button><a href="/">Classic editor</a></header>
+<main><p class="status" role="status" id="status"></p>
+<section id="welcome" class="panel stack"><h2>Build a dialogue scene</h2><p>Open the six-shot example or start a project. Approve each speaker’s audio before requesting mouth animation.</p></section>
+<div class="layout" id="workspace" hidden>
+<aside class="panel stack"><h2 id="title"></h2><ol id="timeline"></ol><div class="row"><button id="add">Add shot</button><button id="up" aria-label="Move shot earlier">↑</button><button id="down" aria-label="Move shot later">↓</button></div><button id="voice-batch">Prepare missing voices</button><button id="batch">Render missing shots in order</button>
+<details><summary>Project and export</summary><div class="stack card"><label>Project name<input id="project-title" maxlength="80"></label><label>Location and set<textarea id="environment"></textarea></label><label>Lighting<textarea id="lighting"></textarea></label><label>Visual style<textarea id="look"></textarea></label><label>Music<input type="file" id="music" accept="audio/*"></label><small id="music-status"></small><label>Music start (export seconds)<input type="number" id="music-at" min="0" max="200" step=".01"></label><label>Music end (0 = export end)<input type="number" id="music-stop" min="0" max="200" step=".01"></label><label>Music volume (1 = original)<input type="number" id="music-gain" min="0" max="2" step=".05"></label><label>Vertical export<select id="export-size"><option value="720">720 × 1280</option><option value="1080">1080 × 1920</option></select></label><button id="export" class="primary">Export approved shots</button><div class="exports" id="exports"></div></div></details>
+</aside>
+<section class="panel stack">
+<div class="row"><h2 id="shot-title"></h2><button id="save">Save edits</button></div>
+<div class="stack card"><h3>1. Direct the voice</h3>
+<div class="row"><label style="flex:1">Speaker<select id="speaker"></select></label><button id="new-character">New character</button></div>
+<label>Voice for this line<select id="voice-override"></select></label><label>Dialogue / caption text<textarea id="dialogue" maxlength="250" placeholder="The exact words this character says"></textarea></label>
+<div class="stack"><label>Voice recording (optional)<input id="audio-input" type="file" accept="audio/*"></label><small id="audio-status"></small>
+<div class="pair"><label>Recording trim in (seconds)<input id="audio-in" type="number" min="0" max="600" step=".01"></label><label>Recording trim out (0 = end)<input id="audio-end" type="number" min="0" max="600" step=".01"></label></div></div>
+<div class="pair"><label>Start dialogue at (shot seconds)<input id="voice-at" type="number" min="0" max="8" step=".01"></label><label>End dialogue by (0 = shot end)<input id="voice-stop" type="number" min="0" max="8" step=".01"></label><label>Fade out (seconds)<input id="voice-fade" type="number" min="0" max="2" step=".01"></label><label>Voice volume (1 = original)<input id="voice-gain" type="number" min=".05" max="2" step=".05"></label></div>
+<p class="muted" id="voice-message">Use a recording for expressive delivery, or preview a system voice from the selected character.</p>
+<div class="row"><button id="voice">Prepare voice</button><button id="voice-approve" class="primary">Approve voice</button><button id="clear-voice-file">Clear recording</button></div>
+<audio id="voice-player" controls preload="metadata" hidden></audio><small id="timing"></small>
+</div>
+<div class="stack card"><h3>2. Direct the picture</h3>
+<label>Visible action<textarea id="beat" maxlength="1000" placeholder="Describe what the camera can see"></textarea></label>
+<div class="pair"><label>Camera<select id="camera"><option value="locked">Locked</option><option value="push">Push in</option><option value="track">Track</option><option value="macro">Macro</option><option value="wide">Wide</option><option value="orbit">Shallow orbit</option></select></label><label>Shot seconds<input type="number" id="duration" min="1" max="8" step=".25"></label></div>
+<div class="pair"><label>Model<select id="model"><option value="mlx">LTX 2.3 MLX</option><option value="mlx_q8">LTX 2.3 Higher Precision</option><option value="legacy">LTX-Video 2B</option></select></label><label>Native resolution<select id="size"><option value="draft">Draft</option><option value="balanced">Balanced</option><option value="quality">Quality</option><option value="detail">Detail</option><option value="wide-detail">576 × 1024</option><option value="wide-max">640 × 1152</option></select></label></div>
+<small id="native-settings"></small><label>Starting frame<select id="anchor"><option value="auto">Shot or character reference</option><option value="previous">Previous shot’s last frame</option><option value="text">Generate from text</option></select></label>
+<label>Saved reference for this speaker<select id="cast-reference"></select></label><label>Shot reference image<input id="reference" type="file" accept="image/*"></label><div class="row"><button id="still">Generate reference</button><button id="clear-reference">Clear shot reference</button></div>
+<label class="row"><input type="checkbox" style="width:auto" id="lip-sync">Drive mouth motion with approved audio (LTX 2.3 MLX)</label>
+<p class="muted" id="shot-guidance"></p><p class="muted" id="anchor-warning" role="status"></p>
+<details><summary>On-screen cast and blocking</summary><div class="stack card"><div class="stack" id="cast-blocking"></div>
+<label>Add a silent scene partner<select id="partner"></select></label></div></details>
+<details><summary>Advanced settings and imports</summary><div class="stack card">
+<div class="pair"><label>Seed<input type="number" id="seed" min="0" max="4294967295"></label><label>Steps (LTX-Video 2B)<select id="steps"><option>4</option><option>6</option><option>8</option></select></label></div>
+<label>Negative prompt (supported silent modes)<input id="negative" maxlength="400"></label>
+<label>Ending image (MLX)<input id="end-reference" type="file" accept="image/*"></label><small id="end-status"></small><button id="clear-end">Clear ending image</button>
+<label>Driving performance (shot package only)<input id="performance" type="file" accept="video/*"></label><small id="performance-status"></small><button id="clear-performance">Clear performance</button>
+<label>Import rendered video<input id="imported" type="file" accept="video/*"></label><small id="import-status"></small>
+<div class="row"><label style="flex:1">Video in (seconds)<input id="clip-in" type="number" min="0" max="600" step=".01"></label><button id="clear-import">Clear imported video</button></div>
+<p class="muted">Import uses the approved voice over your video. Check that the source performance matches the audio and trim.</p>
+<button id="handoff">Download shot package</button><a id="package-link" hidden download>Save shot package ZIP</a>
+</div></details>
+<div class="row"><button id="render" class="primary">Render shot</button><button id="remove">Remove shot</button></div>
+</div>
+</section>
+<aside class="panel stack preview"><h2>Review</h2><p class="muted" id="review-message"></p>
+<video id="player" controls playsinline preload="metadata" hidden></video>
+<div class="row" id="compare" hidden><button id="first-frame">Check opening</button><button id="last-frame">Check ending</button></div><small id="quality-check"></small>
+<img id="reference-img" alt="Starting frame" hidden><div class="placeholder" id="empty-preview">Render this shot or upload a starting image.</div>
+<label id="takes-label" hidden>Rendered take<select id="takes"></select></label>
+<button id="approve" class="primary">Approve picture</button><a id="clip-link" hidden download>Download take</a>
+<details><summary>Resolved prompt</summary><p id="prompt" class="muted"></p></details>
+</aside>
+</div>
+</main>
+<dialog id="cast-dialog" class="panel"><form id="cast-form" class="stack"><h2>New reusable character</h2><label>Name<input id="cast-name" required maxlength="70"></label><label>Appearance<textarea id="cast-appearance" required></textarea></label><label>Wardrobe<input id="cast-clothing"></label><label>System voice<select id="cast-voice"><option>Alex</option><option>Samantha</option><option>Daniel</option><option>Karen</option></select></label><label>Reference images (up to eight)<input type="file" id="cast-files" accept="image/*" multiple></label><p class="muted" id="cast-status" role="status"></p><div class="row"><button class="primary">Save character</button><button id="cancel-cast" type="button">Cancel</button></div></form></dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const token = "__LOCAL_TOKEN__";
+let appInfo, project, selected, running = false, dirty = false;
+const textFields = {dialogue:"dialogue", beat:"beat", camera:"camera", model:"model", size:"size", anchor:"anchor", negative:"negative"};
+const numberFields = {"voice-at":"voice_at","voice-stop":"voice_stop","voice-fade":"voice_fade","voice-gain":"voice_gain","audio-in":"audio_in", "audio-end":"audio_end", duration:"duration", seed:"seed", steps:"steps", "clip-in":"clip_in"};
+const mixFields = {"music-at":"music_at","music-stop":"music_stop","music-gain":"music_gain"};
+const projectFields = {"project-title":"title", environment:"environment", lighting:"lighting", look:"look"};
+function notify(message, error = false) {
+  $("status").textContent = message;
+  $("status").classList.toggle("error", error);
+}
+async function request(path, body, file) {
+  const options = body === undefined && !file ? {} : {
+    method:"POST", headers:{"X-Local-Token":token, "Content-Type":file ? "application/octet-stream" : "application/json"},
+    body:file || JSON.stringify(body)
+  };
+  if (!options.method) options.cache = "no-store";
+  const response = await fetch(path, options);
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || `Request failed (${response.status}).`);
+  return result;
+}
+function option(value, label) { return new Option(label,value); }
+function asset(name) { return "/studio/asset/" + name; }
+function shot() { return project?.scenes.find(s => s.id === selected); }
+function current() { return project?.shots[project.scenes.findIndex(s => s.id === selected)]; }
+function approved(i) { return Boolean(project.shots[i]?.version && project.shots[i].version.id === project.scenes[i].approved); }
+function source(element, url) {
+  const item = $(element);
+  if (url) {
+    if (item.getAttribute("src") !== url) item.src = url;
+  } else {
+    if (item.hasAttribute("src")) {
+      item.removeAttribute("src");
+      if (item.load) item.load();
+    }
+  }
+  item.hidden = !url;
+}
+function refresh() {
+  $("workspace").hidden = !project;
+  $("welcome").hidden = Boolean(project);
+  if (!project) return;
+  if (!shot()) selected = project.scenes[0].id;
+  const s = shot(), view = current() || {}, index = project.scenes.indexOf(s);
+  $("title").textContent = project.title;
+  $("shot-title").textContent = `Shot ${index+1}`;
+  $("timeline").replaceChildren();
+  for (const [i,line] of project.scenes.entries()) {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    const name = appInfo.characters.find(c => c.id === line.speaker)?.name;
+    const state = approved(i) ? "Picture approved" : project.shots[i]?.version ? "Review picture" :
+      project.shots[i]?.voice?.approved ? "Voice approved" : project.shots[i]?.voice ? "Review voice" :
+      (line.dialogue || line.audio_input) ? "Needs voice" : "Draft";
+    button.className = "shot";
+    button.textContent = `${i+1}. ${name || (line.dialogue ? "Dialogue" : "Action")}`;
+    const info = document.createElement("small");
+    info.textContent = `${line.duration}s · ${state}`;
+    button.append(info);
+    button.setAttribute("aria-current", line.id === selected);
+    button.onclick = () => action(async () => { await save(); selected = line.id; refresh(); });
+    li.append(button);
+    $("timeline").append(li);
+  }
+  for (const [id,key] of Object.entries(mixFields)) $(id).value = project[key] ?? (key === "music_gain" ? .25 : 0);
+  for (const [id,key] of Object.entries(projectFields)) $(id).value = project[key] ?? "";
+  for (const [id,key] of Object.entries(textFields)) $(id).value = s[key] ?? "";
+  for (const [id,key] of Object.entries(numberFields)) $(id).value = s[key] ?? (key === "voice_gain" ? 1 : 0);
+  $("speaker").replaceChildren(option("", "Default voice"), ...appInfo.characters.map(c => option(c.id,c.name)));
+  $("speaker").value = s.speaker || "";
+  const character = appInfo.characters.find(item => item.id === s.speaker);
+  $("cast-reference").replaceChildren(option("", "Automatic"), ...(character?.references || []).map((id,i) => option(id,`Reference ${i+1}`)));
+  $("cast-reference").value = s.roles?.find(item => item.character === s.speaker)?.reference || "";
+  $("lip-sync").checked = Boolean(s.lip_sync);
+  const settings = view.settings || {};
+  $("native-settings").textContent = settings.error || (settings.width
+    ? `${settings.width} × ${settings.height} native · ${(settings.frames/settings.fps).toFixed(2)} seconds at ${settings.fps} fps`
+    : "Imported footage is trimmed to the selected duration.");
+  const systemVoices = ["Alex","Samantha","Daniel","Karen"].map(name => option(name,name));
+  const aiVoices = Object.entries(appInfo.ai_voices || {}).map(([id,name]) => {
+    const item = option(id, appInfo.ai_voices_ready ? name : name + " · install required");
+    item.disabled = !appInfo.ai_voices_ready;
+    return item;
+  });
+  $("voice-override").replaceChildren(option("","Character default"),...systemVoices,...aiVoices);
+  $("voice-override").value = s.voice_override || "";
+  $("voice-message").textContent = appInfo.ai_voices_ready
+    ? "Choose a local AI voice or upload your own reading."
+    : "System voices work immediately. Install_Voices.command adds six AI voices, or upload a recording.";
+  const people = s.roles || [];
+  $("cast-blocking").replaceChildren();
+  for (const role of people) {
+    const label = document.createElement("label");
+    const name = appInfo.characters.find(item => item.id === role.character)?.name || "Character";
+    label.textContent = `${name} · ${role.character === s.speaker ? "speaking" : "silent"}`;
+    const input = document.createElement("input");
+    input.value = role.action;
+    input.placeholder = "Where they stand and what they do";
+    input.maxLength = 320;
+    input.oninput = () => { role.action = input.value; dirty = true; };
+    label.append(input);
+    if (role.character !== s.speaker) {
+      const button = document.createElement("button");
+      button.textContent = `Remove ${name} from shot`;
+      button.onclick = () => action(async () => {
+        edit("roles",people.filter(item => item.character !== role.character));
+        await save();
+      });
+      $("cast-blocking").append(label,button);
+    } else $("cast-blocking").append(label);
+  }
+  $("partner").replaceChildren(option("","Choose a saved character"),...appInfo.characters
+    .filter(item => item.id !== s.speaker && !people.some(role => role.character === item.id))
+    .map(item => option(item.id,item.name)));
+  $("shot-guidance").textContent = s.imported ? "Review the imported speaker with the approved audio." :
+    s.lip_sync ? "Frame the speaking face at medium close-up or closer. Keep the mouth visible and put replies in their own shots." :
+    "For a reaction shot, describe one visible action and use a reference matched to that camera angle.";
+  for (const [id,key] of Object.entries({"music-status":"music", "audio-status":"audio_input",
+      "end-status":"end_reference", "performance-status":"performance", "import-status":"imported"})) {
+    $(id).textContent = (key === "music" ? project[key] : s[key]) ? "File attached" : "";
+  }
+  source("voice-player", view.voice && asset(view.voice.asset));
+  $("timing").textContent = view.voice ? `${view.voice.approved ? "Voice approved" : "Listen before approving"} · speech ${view.voice.in.toFixed(2)}s to ${view.voice.out.toFixed(2)}s` : "";
+  $("voice-approve").textContent = view.voice?.approved ? "Revoke voice approval" : "Approve voice";
+  source("player", view.version && "/studio/clip/" + view.version.id + ".mp4");
+  const ref = view.reference;
+  const image = ref?.startsWith("clip:") ? "/studio/clip/" + ref.slice(5) + ".png" : ref ? asset(ref) : "";
+  source("reference-img", !view.version && image);
+  $("empty-preview").hidden = Boolean(view.version || image);
+  $("review-message").textContent = view.version
+    ? `${approved(index) ? "Approved" : "Ready to review"} · ${view.version.seconds.toFixed(2)}s`
+    : "Check the starting frame before rendering.";
+  $("approve").textContent = approved(index) ? "Revoke picture approval" : "Approve picture";
+  $("compare").hidden = !view.version;
+  $("quality-check").textContent = view.version?.review?.edge_ratio < .72
+    ? "The ending measured softer than the opening. Check the eyes and mouth at both points." : "";
+  $("clip-link").hidden = !view.version;
+  if (view.version) $("clip-link").href = $("player").src;
+  $("takes-label").hidden = !view.compatible?.length;
+  $("takes").replaceChildren(...(view.compatible || []).map((id,i) => option(id,`Take ${i+1}`)));
+  if (view.version) $("takes").value = view.version.id;
+  $("prompt").textContent = view.prompt || "";
+  $("exports").replaceChildren();
+  for (const [key,label] of [["video","MP4"],["captions","SRT captions"]]) {
+    if (project.last_export?.[key]) {
+      const link = document.createElement("a");
+      link.href = project.last_export[key];
+      link.textContent = label;
+      link.download = "";
+      $("exports").append(link);
+    }
+  }
+  updateAnchorWarning();
+  lock();
+}
+function updateAnchorWarning() {
+  const s = shot();
+  const cut = /\b(cut|reverse angle|behind (them|him|her|the performers))\b/i.test(s?.beat || "");
+  $("anchor-warning").textContent = s?.anchor === "previous" && cut
+    ? "This shot describes a new angle, but its starting frame comes from the previous shot. Use a new reference for a hard cut." : "";
+}
+function lock() {
+  for (const el of document.querySelectorAll("header button, header select, #workspace button, #workspace input, #workspace textarea, #workspace select")) el.disabled = running;
+  if (!running && project) {
+    const s = shot(), view = current();
+    $("voice-approve").disabled = !view?.voice;
+    $("approve").disabled = !view?.version;
+    $("cast-reference").disabled = $("cast-reference").options.length < 2;
+    $("partner").disabled = $("partner").options.length < 2 || (s.roles || []).length >= 4;
+    $("up").disabled = project.scenes[0] === s;
+    $("down").disabled = project.scenes.at(-1) === s;
+    $("remove").disabled = project.scenes.length === 1;
+    $("add").disabled = project.scenes.length >= 24;
+    $("still").disabled = !appInfo.still;
+  }
+}
+async function action(work) {
+  if (running) return;
+  running = true;
+  lock();
+  try { await work(); }
+  catch (error) { notify(error.message, true); }
+  finally { running = false; lock(); }
+}
+async function list() {
+  appInfo = await request("/studio/list");
+  $("projects").replaceChildren(option("", "Select a project"), ...appInfo.projects.map(p => option(p.id,p.title)));
+  $("projects").value = project?.id || "";
+}
+function setProject(value) {
+  project = value;
+  dirty = false;
+  try { localStorage.setItem("altered-director-project",value.id); } catch (_) {}
+  refresh();
+}
+async function save() {
+  if (!project || !dirty) return;
+  const {shots, ...payload} = project;
+  payload.scenes = payload.scenes.map(({versions, voice_take, ...scene}) => scene);
+  setProject(await request("/studio/save", payload));
+}
+function edit(field, value) { shot()[field] = value; dirty = true; }
+async function upload(file) {
+  const suffix = file.name.split(".").at(-1).toLowerCase();
+  return (await request("/studio/upload/" + encodeURIComponent(suffix), undefined, file)).name;
+}
+async function job(route, extra = {}) {
+  await save();
+  notify("Starting…");
+  const {key} = await request("/studio/" + route, {id:project.id,rev:project.rev,scene:selected,director:true,...extra});
+  for (;;) {
+    await new Promise(resolve => setTimeout(resolve, 700));
+    const state = await request("/api/job/" + key);
+    if (state.state === "failed") throw new Error(state.message);
+    if (state.state === "done") {
+      if (state.project) setProject(state.project);
+      notify(state.notice || "Ready.");
+      return state;
+    }
+    notify(state.message);
+  }
+}
+async function approve(route, value) {
+  await save();
+  setProject(await request("/studio/" + route, {id:project.id,rev:project.rev,scene:selected,approve:value}));
+  notify(value ? "Approved." : "Approval removed.");
+}
+function bind(id, fn) { $(id).onclick = () => action(fn); }
+for (const [id,key] of Object.entries(textFields)) $(id).oninput = () => { edit(key,$(id).value); updateAnchorWarning(); };
+$("model").onchange = () => {
+  if ($("model").value === "legacy") { edit("lip_sync",false); edit("end_reference",""); }
+  action(save);
+};
+for (const [id,key] of Object.entries(numberFields)) $(id).oninput = () => edit(key,Number($(id).value));
+for (const [id,key] of Object.entries(mixFields)) $(id).oninput = () => { project[key] = Number($(id).value); dirty = true; };
+for (const [id,key] of Object.entries(projectFields)) $(id).oninput = () => { project[key] = $(id).value; dirty = true; };
+$("speaker").onchange = () => {
+  const s = shot(), cid = $("speaker").value, prior = s.speaker;
+  edit("speaker", cid);
+  edit("roles", [...(cid ? [{character:cid, action:"", reference:""}] : []),
+    ...(s.roles || []).filter(r => r.character !== prior && r.character !== cid)].slice(0,4));
+  action(save);
+};
+$("cast-reference").onchange = () => action(async () => {
+  const s = shot();
+  const role = (s.roles || []).find(item => item.character === s.speaker);
+  if (role) {
+    role.reference = $("cast-reference").value;
+    edit("reference", "");
+    edit("anchor","auto");
+    await save();
+  }
+});
+$("lip-sync").onchange = () => { edit("lip_sync",$("lip-sync").checked); action(save); };
+$("partner").onchange = () => action(async () => {
+  const id = $("partner").value;
+  if (!id) return;
+  edit("roles",[...(shot().roles || []),{character:id,reference:"",action:""}]);
+  await save();
+});
+$("projects").onchange = () => {
+  const id = $("projects").value;
+  if (id) action(async () => { await save(); selected = ""; $("package-link").hidden = true; setProject(await request("/studio/project/" + id)); await list(); });
+};
+for (const [id,key] of Object.entries({"audio-input":"audio_input",reference:"reference","end-reference":"end_reference",performance:"performance",imported:"imported",music:"music"})) {
+  $(id).onchange = () => {
+    const file = $(id).files[0];
+    $(id).value = "";
+    if (!file) return;
+    action(async () => {
+      notify("Copying file into this project…");
+      const name = await upload(file);
+      if (key === "music") { project.music = name; dirty = true; }
+      else {
+        edit(key,name);
+        if (key === "imported") { edit("lip_sync",false); edit("end_reference",""); }
+        if (key === "reference") edit("anchor","auto");
+        if (key === "audio_input") { edit("audio_in",0); edit("audio_end",0); }
+      }
+      await save();
+      notify("File attached.");
+    });
+  };
+}
+for (const [id,key] of Object.entries({"clear-voice-file":"audio_input","clear-reference":"reference","clear-end":"end_reference","clear-performance":"performance","clear-import":"imported"})) {
+  bind(id,async () => { edit(key,""); if (key === "audio_input") { edit("audio_in",0); edit("audio_end",0); } await save(); });
+}
+bind("new",async () => {
+  const title = window.prompt("Project name", "Untitled project");
+  if (title === null) return;
+  await save(); selected = "";
+  setProject(await request("/studio/new", {title}));
+  edit("model","mlx"); edit("clean_reference",true);
+  edit("duration",4); await save(); await list(); notify("Project created.");
+});
+bind("sample",async () => {
+  await save(); selected = "";
+  const example = await request("/studio/sample",{});
+  await list(); setProject(example); $("projects").value = project.id;
+  notify("The Spare Key · six editable shots with reference images.");
+});
+bind("save",async () => { await save(); await list(); notify("Saved."); });
+$("voice-override").onchange = () => edit("voice_override",$("voice-override").value);
+bind("voice",() => job("voice/prepare"));
+bind("voice-batch",() => job("voice/prepare-missing"));
+bind("voice-approve",() => approve("voice/approve",!current()?.voice?.approved));
+bind("render",() => job("render"));
+for (const [id, end] of [["first-frame",false],["last-frame",true]]) {
+  $(id).onclick = () => {
+    const player = $("player");
+    if (!Number.isFinite(player.duration)) return;
+    player.pause();
+    player.currentTime = end ? Math.max(0,player.duration-.09) : Math.min(.09,player.duration);
+  };
+}
+bind("batch",() => job("render-all"));
+bind("still",() => job("still"));
+bind("approve",() => approve("approve",shot()?.approved !== current()?.version?.id));
+bind("export",() => job("export",{size:$("export-size").value,fps:24}));
+bind("handoff",async () => {
+  const result = await job("shot-package");
+  $("package-link").href = result.download;
+  $("package-link").hidden = false;
+});
+bind("add",async () => {
+  const previous = shot();
+  const id = crypto.randomUUID().replaceAll("-","");
+  project.scenes.push({id,beat:"",camera:"locked",anchor:"previous",duration:4,seed:crypto.getRandomValues(new Uint32Array(1))[0],
+    strength:1,steps:8,size:previous.size,model:"mlx",fps:24,reference:"",imported:"",negative:"",clean_reference:true});
+  selected = id; dirty = true; await save();
+});
+bind("remove",async () => {
+  if (!confirm("Remove this shot from the storyboard?")) return;
+  const i = project.scenes.indexOf(shot());
+  project.scenes.splice(i,1); selected = project.scenes[Math.max(0,i-1)].id;
+  dirty = true; await save();
+});
+for (const [id,delta] of [["up",-1],["down",1]]) bind(id,async () => {
+  const i = project.scenes.indexOf(shot()), other = i+delta;
+  [project.scenes[i],project.scenes[other]] = [project.scenes[other],project.scenes[i]];
+  dirty = true; await save();
+});
+$("takes").onchange = () => action(async () => { edit("take",$("takes").value); await save(); });
+$("new-character").onclick = () => $("cast-dialog").showModal();
+$("cancel-cast").onclick = () => $("cast-dialog").close();
+$("cast-form").onsubmit = event => {
+  event.preventDefault();
+  action(async () => {
+    const refs = [];
+    $("cast-status").textContent = "Saving references…";
+    try {
+      for (const file of [...$("cast-files").files].slice(0,8)) refs.push(await upload(file));
+      const character = await request("/studio/character",{name:$("cast-name").value,
+        appearance:$("cast-appearance").value,clothing:$("cast-clothing").value,voice:$("cast-voice").value,references:refs});
+      await list(); $("cast-dialog").close(); $("cast-form").reset();
+      const s = shot(), prior = s.speaker;
+      edit("speaker",character.id);
+      edit("roles",[{character:character.id,reference:"",action:""},...(s.roles || []).filter(r => r.character !== prior)].slice(0,4));
+      await save();
+    } catch (error) { $("cast-status").textContent = error.message; throw error; }
+  });
+};
+window.addEventListener("beforeunload", event => { if (dirty) event.preventDefault(); });
+action(async () => {
+  await list();
+  if (appInfo.projects.length) {
+    let last = "";
+    try { last = localStorage.getItem("altered-director-project"); } catch (_) {}
+    const entry = appInfo.projects.find(item => item.id === last) || appInfo.projects[0];
+    setProject(await request("/studio/project/" + entry.id));
+    $("projects").value = project.id;
+  }
+  notify(appInfo.mlx ? "Local LTX 2.3 MLX detected." : "MLX model files are not marked ready. Imports and local audio remain available.");
+});
+</script>
+</html>

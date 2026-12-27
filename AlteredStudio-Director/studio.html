@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Altered Studio 2</title>
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#1a1b23;--field:#14151c;--line:#353746;--text:#f4f2fa;--muted:#b4b0c4;--hi:#cbb8fe;--green:#a6dfbd;font:15px/1.45 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#282139,transparent 48%),var(--bg);color:var(--text)}header,main{max-width:1320px;margin:auto;padding:22px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px}header strong{font-size:20px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(29px,5vw,47px);letter-spacing:-.045em}h2{font-size:19px}h3{font-size:17px}small,p{color:var(--muted)}small{display:block;margin:7px 0}.workspace{display:grid;grid-template-columns:minmax(270px,330px) minmax(0,1fr);gap:16px}.pane,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:14px}.two,.four,.shot{display:grid;gap:12px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.four{grid-template-columns:repeat(4,minmax(0,1fr))}.shot{grid-template-columns:minmax(0,1fr) minmax(180px,240px)}.stack{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.wide{grid-column:1/-1}.title{margin-bottom:15px}label{display:block;font-size:13px;font-weight:620;margin-bottom:8px}input:not([type=checkbox]),textarea,select{width:100%;display:block;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:4px;font:inherit;min-width:0}textarea{min-height:65px;resize:vertical}button,a.action{border-radius:8px;border:1px solid var(--line);color:var(--text);background:#282936;font:inherit;font-weight:650;padding:7px 10px;cursor:pointer;text-decoration:none}button.primary{background:var(--hi);color:#201733;border-color:var(--hi)}a{color:var(--hi)}button:hover{border-color:var(--hi)}fieldset{border:0;margin:0;padding:0;min-width:0}fieldset:disabled{opacity:.72;pointer-events:none}summary{color:var(--hi);cursor:pointer;font-weight:650;margin-bottom:9px}video,.shot img,.reference img{background:#101015;display:block;border-radius:8px;object-fit:contain;max-width:100%;max-height:360px;margin:0 auto 8px}video{width:100%;min-height:130px}.empty{height:244px;border:1px dashed var(--line);display:grid;place-items:center;border-radius:8px;color:var(--muted);text-align:center;padding:12px}.reference img{max-height:140px}.shot p{white-space:pre-wrap;overflow-wrap:anywhere}.good{color:var(--green)}#status{position:sticky;top:0;z-index:2;background:#151521;color:var(--text);border:1px solid var(--line);padding:9px 12px;border-radius:9px;margin:0 0 13px;overflow-wrap:anywhere}[hidden]{display:none!important}:focus-visible{outline:2px solid var(--hi);outline-offset:2px}@media(max-width:900px){.workspace{grid-template-columns:1fr}}@media(max-width:650px){header,main{padding:12px}.shot{grid-template-columns:1fr}.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
+<body><header><strong>Altered Studio 2</strong><a href="/director">Director workspace</a> · <a href="/legacy">Classic editor</a></header>
+<main><h1>Storyboard</h1><p id="status" role="status">Opening your studio…</p>
+<fieldset id="controls" disabled><div class="workspace"><aside>
+<section class="pane"><h2>Projects</h2><label>Saved projects<select id="projects"></select></label><div class="stack"><button id="new">New project</button><button id="save">Save edits</button></div></section>
+<section class="pane" data-project hidden><h2>Story and visual direction</h2>
+<label>Project name<input data-project-key="title" maxlength="80"></label>
+<label>Story idea<textarea data-project-key="story" placeholder="A glass strawberry sits on slate. A clear knife approaches. The fruit separates into two halves."></textarea></label>
+<div class="two"><label>Shots<select id="count"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><label><input id="llm" type="checkbox"> Use local Ollama planner</label></div>
+<button id="plan">Build shot list</button>
+<small>Write one visible action per line for the built-in planner. Ollama uses the optional Qwen model.</small>
+<label>Cast member<select data-project-key="character" id="cast"></select></label>
+<label>Subject<textarea data-project-key="subject" placeholder="Describe physical traits or materials"></textarea></label>
+<label>Wardrobe and props<textarea data-project-key="wardrobe" placeholder="Keep colors and objects specific"></textarea></label>
+<label>Location and set<textarea data-project-key="environment"></textarea></label>
+<label>Lighting<textarea data-project-key="lighting"></textarea></label>
+<label>Visual style<textarea data-project-key="look"></textarea></label>
+<div id="project-reference"></div><div id="project-music"></div>
+</section>
+<section class="pane"><details id="character-panel"><summary>Character library</summary>
+<label>Saved reference<select id="character-list"></select></label>
+<label>Name<input id="character-name" maxlength="70"></label>
+<label>Appearance<textarea id="character-look"></textarea></label>
+<label>Wardrobe<textarea id="character-clothes"></textarea></label>
+<div id="character-reference"></div>
+<label>Speaking voice<select id="character-voice"><option>Alex</option><option>Samantha</option><option>Daniel</option><option>Karen</option></select></label>
+<button id="save-character">Save character</button>
+</details></section>
+</aside><section>
+<div class="pane title" data-project hidden><div class="stack between"><h2 id="project-title">Shots</h2><div class="stack"><button class="primary" id="render-all">Generate all scenes</button><button id="add">Add shot</button></div></div><small>Render each shot, play it back, then approve it. Use the previous shot’s last frame for a continuous action.</small><small id="model-note"></small></div>
+<div id="scenes"></div>
+<section class="pane" id="export-panel" data-project hidden>
+<h2>Final export</h2><div class="two"><label>Vertical size<select id="export-size"><option value="720">720 × 1280</option><option value="1080">1080 × 1920</option></select></label>
+<label>Export frame rate<select id="export-fps"><option>24</option><option>30</option><option>48</option><option>60</option></select></label></div>
+<label><input type="checkbox" id="detail-pass" disabled> Neural detail enhancement</label>
+<small id="detail-info">Install the optional detail model to enable this export pass.</small>
+<label><input type="checkbox" id="interpolate"> Optical-flow smoothing above 24 fps</label>
+<label><input type="checkbox" id="sound"> Add soft cut cues</label>
+<label><input type="checkbox" id="speech"> Transcribe attached soundtrack with Whisper</label>
+<button id="export" class="primary">Export approved shots</button><div id="export-result"></div>
+</section></section></div></fieldset></main>
+<script>
+const token="__LOCAL_TOKEN__", $=id=>document.getElementById(id);
+const images=".png,.jpg,.jpeg,.webp", movies=".mp4,.mov,.mkv,.webm", audio=".mp3,.wav,.m4a,.aac,.flac,.ogg";
+let project=null, catalog={characters:[]}, dirty=false, characterReferences=[];
+const asset=name=>"/studio/asset/"+name, clip=id=>"/studio/clip/"+id+".mp4";
+const node=(tag,text)=>{const el=document.createElement(tag); if(text)el.textContent=text; return el;};
+const status=text=>{$("status").textContent=text;};
+async function get(url){const r=await fetch(url);const d=await r.json();if(!r.ok)throw Error(d.error);return d;}
+async function post(url,data,raw=false){
+  const headers={"X-Local-Token":token};
+  if(!raw)headers["Content-Type"]="application/json";
+  const r=await fetch(url,{method:"POST",headers,body:raw?data:JSON.stringify(data)});
+  const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed.");return d;
+}
+async function operation(action){
+  $("controls").disabled=true;
+  try {await action();} catch(error){status(error.message);}
+  finally {$("controls").disabled=false;}
+}
+function options(select,rows,value){
+  select.replaceChildren(...rows.map(([key,label])=>new Option(label,key)));select.value=value||"";
+}
+async function refresh(){
+  catalog=await get("/studio/list");
+  $("detail-pass").disabled=!catalog.detail;
+  if(catalog.detail)$("detail-info").textContent="Runs locally on the CPU. Keeps the shot framing and timing.";
+  $("model-note").textContent=[catalog.mlx?"LTX 2.3 MLX is available.":"Install_Quality_Model.command adds LTX 2.3 MLX.",catalog.still?"Z-Image reference stills are available.":"Install_Still_Model.command adds local reference stills."].join(" ");
+  options($("projects"),[["","Choose a project"],...catalog.projects.map(p=>[p.id,p.title])],project?.id);
+  const chars=catalog.characters.map(c=>[c.id,c.name]);
+  options($("cast"),[["","No saved character"],...chars],project?.character);
+  options($("character-list"),[["","New character"],...chars],$("character-list").value);
+}
+function button(label,fn,primary=false){
+  const b=node("button",label);b.type="button";b.onclick=fn;
+  if(primary)b.className="primary";
+  return b;
+}
+function label(text,el){const out=node("label",text);out.append(el);return out;}
+function mark(){dirty=true;status("Unsaved edits");}
+function field(s,key,title,type="text",rows=null,attrs={}){
+  let input=node(type==="textarea"?"textarea":rows?"select":"input");
+  if(rows)options(input,rows,s[key]);else{
+    if(type!=="textarea")input.type=type;
+    input.value=s[key]??"";
+    Object.assign(input,attrs);
+  }
+  input.oninput=()=>{s[key]=type==="number"?Number(input.value):input.value;mark();};
+  return label(title,input);
+}
+function thumbnail(src,labelText){
+  const img=node("img");img.src=src;img.alt=labelText;return img;
+}
+function picker(container,title,accept,current,change){
+  container.className="reference";
+  const input=node("input");input.type="file";input.accept=accept;
+  input.onchange=()=>operation(async()=>{
+    const f=input.files[0];if(!f)return;
+    status("Saving local media…");
+    const result=await post("/studio/upload/"+f.name.split(".").pop().toLowerCase(),f,true);
+    change(result.name);
+  });
+  container.replaceChildren(label(title,input));
+  if(current){
+    if(accept===images)container.append(thumbnail(asset(current),title));
+    else container.append(node("small","File attached"));
+    container.append(button("Remove",()=>change("")));
+  }
+}
+function media(el,url){
+  const v=node("video");v.controls=true;v.playsInline=true;v.preload="metadata";v.src=url;el.append(v);
+}
+function download(title,url,filename){
+  const a=node("a",title);a.className="action";a.href=url;a.download=filename;return a;
+}
+const camera=[["locked","Locked"],["push","Dolly in"],["track","Lateral track"],["macro","Macro"],["wide","Wide"],["orbit","Shallow orbit"]];
+function renderProject(){
+  document.querySelectorAll("[data-project]").forEach(el=>el.hidden=!project);
+  $("scenes").replaceChildren();
+  if(!project)return;
+  $("project-title").textContent=project.title;
+  document.querySelectorAll("[data-project-key]").forEach(el=>{
+    const key=el.dataset.projectKey;el.value=project[key]||"";
+    el.oninput=()=>{project[key]=el.value;mark();};
+  });
+  picker($("project-reference"),"Project starting image",images,project.reference,name=>{project.reference=name;renderProject();mark();});
+  picker($("project-music"),"Soundtrack",audio,project.music,name=>{project.music=name;renderProject();mark();});
+  project.scenes.forEach((s,index)=>{
+    const row=node("article");row.className="card shot";
+    const edit=node("div"), preview=node("div"), top=node("div");top.className="stack between";
+    const move=node("div");move.className="stack";
+    if(index)move.append(button("↑",()=>swap(index,index-1)));
+    if(index<project.scenes.length-1)move.append(button("↓",()=>swap(index,index+1)));
+    if(project.scenes.length>1)move.append(button("Remove",()=>{if(confirm("Remove this shot from the storyboard?")){project.scenes.splice(index,1);project.shots=[];renderProject();mark();}}));
+    top.append(node("h3","Shot "+(index+1)),move);edit.append(top);
+    edit.append(field(s,"beat","Visible action","textarea"));
+    const settings=node("div");settings.className="two";
+    settings.append(field(s,"camera","Camera movement","text",camera),
+      field(s,"anchor","Starting frame","text",[["auto","Shot, project or cast reference"],["previous","Previous shot’s last frame"],["text","Text only"]]),
+      field(s,"model","Video model","text",[["legacy","LTX-Video 2B"],["mlx","LTX 2.3 MLX"+(catalog.mlx?"":" · optional install")],
+        ["mlx_q8","LTX 2.3 MLX · Higher Precision"+(catalog.q8?"":" · optional install")]]),
+      field(s,"size","Native resolution","text",[["draft","192 × 320"],["balanced","320 × 576"],["quality","384 × 704"],["detail","512 × 896"],["wide-detail","576 × 1024 · up to ~1.7 s"],["wide-max","640 × 1152 · up to ~1.4 s"]]),
+      field(s,"duration","Target seconds","number",null,{min:1,max:8,step:.25}),
+      field(s,"seed","Seed","number",null,{min:0,max:4294967295,step:1}));
+    edit.append(settings);
+    const cast=node("details");cast.append(node("summary","Cast and spoken dialogue"));
+    const roles=node("div");cast.append(roles);
+    function paintRoles(){
+      roles.replaceChildren();
+      (s.roles||[]).forEach((role,i)=>{
+        const row=node("div");row.className="pane";
+        const character=node("select");
+        options(character,[["","Choose a character"],...catalog.characters.map(c=>[c.id,c.name])],role.character);
+        character.onchange=()=>{role.character=character.value;role.reference="";paintRoles();mark();};
+        const person=catalog.characters.find(c=>c.id===role.character);
+        row.append(label("Character "+(i+1)+(i===0?" · image lead":""),character));
+        const choices=(person?.references||[person?.reference]).filter(Boolean);
+        const reference=node("select");
+        options(reference,[["","Default reference"],...choices.map((name,j)=>[name,"Image "+(j+1)])],role.reference);
+        reference.onchange=()=>{role.reference=reference.value;paintRoles();mark();};
+        row.append(label("Reference angle",reference),field(role,"action","Action and position","textarea"));
+        if(role.reference)row.append(thumbnail(asset(role.reference),"Selected angle"));
+        row.append(button("Remove role",()=>{s.roles.splice(i,1);paintRoles();mark();}));
+        roles.append(row);
+      });
+      if((s.roles||[]).length<4)roles.append(button("Add cast member",()=>{
+        (s.roles??=[]).push({character:"",reference:"",action:""});paintRoles();mark();
+      }));
+    }
+    paintRoles();
+    const speaker=field(s,"speaker","Speaker","text",[["","Default voice"],...catalog.characters.map(c=>[c.id,c.name])]);
+    const lip=node("input");lip.type="checkbox";lip.checked=!!s.lip_sync;
+    lip.onchange=()=>{s.lip_sync=lip.checked;mark();};
+    cast.append(node("small","The first cast member supplies the starting image unless the shot overrides it. Other roles guide the prompt. Upload one group image to anchor everyone visually."),
+      speaker,field(s,"dialogue","Spoken line","textarea"),
+      label("Generate mouth motion from this line · LTX 2.3 MLX",lip),
+      node("small","Experimental. Regenerates the shot from the reference and the voiced line so the preview has sound. Use a visible mouth. Multi-person accuracy varies."));
+    edit.append(cast);
+    const detail=node("details");detail.append(node("summary","Advanced controls and references"));
+    const tuning=node("div");tuning.className="two";
+    const step=field(s,"steps","LTX 2B sampling steps","text",[["8","8 · recommended"],["6","6"],["4","4"]]);
+    step.querySelector("select").oninput=e=>{s.steps=Number(e.target.value);mark();};
+    const genFps=field({...s,fps:s.fps||24},"fps","Generation frame rate","text",[["24","24 fps · recommended"],["16","16 fps · LTX 2B only"]]);
+    genFps.querySelector("select").oninput=e=>{s.fps=Number(e.target.value);mark();};
+    tuning.append(step,genFps,field(s,"strength","Reference strength","number",null,{min:.5,max:1,step:.05}));
+    detail.append(tuning,field(s,"negative","Negative prompt","textarea"),
+      node("small","Negative prompting is experimental. MLX uses 24 fps and a fixed step schedule."),
+      field(s,"caption","Caption (optional)"));
+    const ref=node("div"),existing=node("div");
+    picker(ref,"Shot reference image",images,s.reference,name=>{s.reference=name;if(name)s.anchor="auto";renderProject();mark();});
+    picker(existing,"Import a video instead",movies,s.imported,name=>{s.imported=name;renderProject();mark();});
+    detail.append(ref);
+    const clean=node("input");clean.type="checkbox";clean.checked=!!s.clean_reference;
+    clean.onchange=()=>{s.clean_reference=clean.checked;mark();};
+    detail.append(label("Preserve reference detail · MLX",clean));
+    const endRef=node("div");
+    picker(endRef,"Ending image · optional, MLX",images,s.end_reference,name=>{s.end_reference=name;renderProject();mark();});
+    detail.append(endRef,node("small","Use an ending image of the same cast and composition with the destination pose. The model uses it as a motion guide."));
+    if(s.reference)detail.append(button("Use image in character library",()=>{
+      $("character-list").value="";
+      characterForm({appearance:project.subject,clothing:project.wardrobe,reference:s.reference});
+      $("character-panel").open=true;
+      $("character-name").focus();
+      status("Name the character, then save the reference to your library.");
+    }));
+    detail.append(existing);
+    if(s.imported)detail.append(download("Open source clip",asset(s.imported),"source."+s.imported.split(".").pop()));
+    const resolved=project.shots?.[index], version=resolved?.version;
+    if(resolved?.prompt)detail.append(node("small","Effective prompt from last save"),node("p",resolved.prompt));
+    edit.append(detail);
+    const actions=node("div");actions.className="stack";
+    actions.append(button(version?"Regenerate shot":"Render shot",()=>runShot("/studio/render",s),true));
+    if(catalog.still)actions.append(button("Generate reference still",()=>runShot("/studio/still",s)));
+    if(version)actions.append(button(s.approved===version.id?"Unapprove":"Approve shot",()=>approve(s,version)));
+    edit.append(actions);
+    if(version){
+      media(preview,clip(version.id));
+      if(version.review && version.review.edge_ratio<0.72)
+        preview.append(node("small","Detail check: the end of this shot measured softer than the beginning. Inspect faces and hands before approving."));
+      const rating=node("small",(s.approved===version.id?"Approved · ":"Ready for review · ")+version.seconds.toFixed(2)+" s");
+      if(s.approved===version.id)rating.className="good";
+      preview.append(rating,download("Download clip",clip(version.id),"shot-"+(index+1)+".mp4"));
+      if(version.anchor){
+        const anchor=node("details");anchor.append(node("summary","Conditioning frame"));
+        anchor.append(thumbnail("/studio/clip/"+version.id+"-anchor.png","Actual image passed to the model"));
+        preview.append(anchor);
+      }
+    }else{
+      const blank=node("div",s.versions?.length?"Settings changed. Render this version.":"No clip rendered");blank.className="empty";preview.append(blank);
+    }
+    if(s.versions?.length>1||(!version&&s.versions?.length)){
+      const history=node("details");history.append(node("summary","Render history"));
+      s.versions.slice().reverse().forEach((v,i)=>history.append(download("Version "+(s.versions.length-i),clip(v.id),"shot-version.mp4"),node("small",v.seconds.toFixed(2)+" s")));
+      preview.append(history);
+    }
+    row.append(edit,preview);$("scenes").append(row);
+  });
+  const output=$("export-result");output.replaceChildren();
+  if(project.last_export){
+    media(output,project.last_export.video);
+    output.append(download("Download final MP4",project.last_export.video,"altered-studio.mp4"));
+    if(project.last_export.captions)output.append(download("Download captions",project.last_export.captions,"captions.srt"));
+  }
+}
+function swap(a,b){[project.scenes[a],project.scenes[b]]=[project.scenes[b],project.scenes[a]];project.shots=[];renderProject();mark();}
+function activate(data){project=data;dirty=false;renderProject();}
+async function save(){
+  if(!project)return;
+  const {shots,last_export,...record}=project;
+  record.scenes=record.scenes.map(({versions,approved,...scene})=>scene);
+  activate(await post("/studio/save",record));await refresh();status("Project saved");
+}
+function ref(scene){return {id:project.id,rev:project.rev,scene:scene?.id};}
+async function poll(key){
+  while(true){
+    const j=await get("/api/job/"+key);status(j.message);
+    if(j.state==="done"){activate(j.project);if(j.notice)status(j.notice);return;}
+    if(j.state==="failed")throw Error(j.message);
+    await new Promise(r=>setTimeout(r,1700));
+  }
+}
+function runShot(route,s){return operation(async()=>{await save();await poll((await post(route,ref(s))).key);});}
+function approve(s,v){return operation(async()=>{const requested=s.approved!==v.id;if(dirty)await save();activate(await post("/studio/approve",{...ref(s),approve:requested}));status("Approval saved");});}
+$("save").onclick=()=>operation(save);
+$("render-all").onclick=()=>operation(async()=>{await save();await poll((await post("/studio/render-all",ref())).key);});
+$("new").onclick=()=>operation(async()=>{
+  if(dirty)await save();
+  const name=prompt("Project name","Untitled project");if(name===null)return;
+  activate(await post("/studio/new",{title:name}));await refresh();status("Project created");
+});
+$("projects").onchange=()=>operation(async()=>{
+  const value=$("projects").value;if(!value)return;
+  if(dirty)await save();activate(await get("/studio/project/"+value));await refresh();status("Project opened");
+});
+$("add").onclick=()=>{
+  if(project.scenes.length>=24)return status("This project has 24 shots.");
+  project.scenes.push({id:crypto.randomUUID().replaceAll("-",""),beat:"",camera:"locked",anchor:"previous",duration:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],strength:1,steps:8,size:"balanced",model:"mlx",caption:"",reference:"",imported:"",negative:"",versions:[]});
+  renderProject();mark();
+};
+$("plan").onclick=()=>operation(async()=>{
+  if(project.scenes.length+Number($("count").value)>24)return status("The project cannot hold that many more shots.");
+  status("Building the shot list…");
+  const bible=Object.fromEntries(["subject","wardrobe","environment","lighting","look"].map(k=>[k,project[k]]));
+  const cast=catalog.characters.find(c=>c.id===project.character);
+  if(cast){bible.subject=cast.appearance;bible.wardrobe=cast.clothing;}
+  const shots=await post("/studio/plan",{story:project.story,count:Number($("count").value),llm:$("llm").checked,bible});
+  const blank=project.scenes.length===1&&!project.scenes[0].beat&&!project.scenes[0].imported&&!project.scenes[0].versions.length;
+  if(blank)project.scenes=[];
+  if(catalog.mlx)shots.forEach(s=>s.model="mlx");
+  project.scenes.push(...shots);await save();status("Shot list added. Review the actions and starting frames.");
+});
+function characterForm(c={}){
+  $("character-name").value=c.name||"";$("character-look").value=c.appearance||"";$("character-clothes").value=c.clothing||"";
+  $("character-voice").value=c.voice||"Alex";
+  characterReferences=[...(c.references||[c.reference]).filter(Boolean)];
+  paintCharacterReferences();
+}
+function paintCharacterReferences(){
+  const pane=$("character-reference");
+  pane.replaceChildren(node("small","Character reference images. The first image is the default."));
+  characterReferences.forEach((name,i)=>{
+    const item=node("div");item.className="reference";
+    item.append(thumbnail(asset(name),"Reference "+(i+1)),button("Remove image "+(i+1),()=>{
+      characterReferences.splice(i,1);paintCharacterReferences();
+    }));
+    pane.append(item);
+  });
+  if(characterReferences.length<8){
+    const uploader=node("div");
+    picker(uploader,"Add reference image",images,"",name=>{characterReferences.push(name);paintCharacterReferences();});
+    pane.append(uploader);
+  }
+}
+$("character-list").onchange=()=>characterForm(catalog.characters.find(c=>c.id===$("character-list").value));
+$("save-character").onclick=()=>operation(async()=>{
+  const c=await post("/studio/character",{id:$("character-list").value,name:$("character-name").value,appearance:$("character-look").value,clothing:$("character-clothes").value,references:characterReferences,voice:$("character-voice").value});
+  await refresh();$("character-list").value=c.id;characterForm(c);status("Character saved. Select it under Cast member to use it.");
+});
+$("export").onclick=()=>operation(async()=>{
+  await save();await poll((await post("/studio/export",{...ref(),size:$("export-size").value,fps:$("export-fps").value,detail:$("detail-pass").checked,interpolate:$("interpolate").checked,sound:$("sound").checked,speech:$("speech").checked})).key);
+});
+window.addEventListener("beforeunload",event=>{if(dirty){event.preventDefault();event.returnValue="";}});
+operation(async()=>{
+  characterForm();await refresh();
+  if(catalog.projects.length){activate(await get("/studio/project/"+catalog.projects[0].id));await refresh();}
+  else{activate(await post("/studio/new",{title:"First project"}));await refresh();}
+  status("Ready");
+});
+</script></body></html>
